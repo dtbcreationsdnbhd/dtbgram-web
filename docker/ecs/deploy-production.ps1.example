@@ -1,5 +1,5 @@
 # Production deploy (branch: master)
-# Domain: https://justchats.shop/
+# Domain: https://kingdomasc.website/
 # Service: dtbgram-web  |  Image tag: :latest
 
 cd C:\work\dtbgram-web
@@ -11,7 +11,7 @@ aws ecr get-login-password --region ap-southeast-1 | docker login --username AWS
 docker build -t dtbgram-web:latest `
   --build-arg TELEGRAM_API_ID=<id> `
   --build-arg TELEGRAM_API_HASH=<hash> `
-  --build-arg BASE_URL=https://justchats.shop/ `
+  --build-arg BASE_URL=https://kingdomasc.website/ `
   --build-arg APP_ENV=production `
   --build-arg PLATFORM_API_KEY_WEBSITE=<key> `
   --build-arg PLATFORM_API_ORIGIN=https://main.dhfko7aevmlgq.amplifyapp.com `

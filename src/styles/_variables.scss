@@ -1,7 +1,7 @@
 @use "sass:color";
 
 @function toRGB($color) {
-  @return color.channel($color, "red") + ", " + color.channel($color, "green") + ", " + color.channel($color, "blue");
+  @return color.channel($color, "red")+", "+color.channel($color, "green")+", "+color.channel($color, "blue");
 }
 
 @function blend-normal($foreground, $background) {
@@ -19,9 +19,9 @@
 }
 
 @layer variables {
-  $color-primary: #fb5d00;
+  $color-primary: #5ab54a;
 
-  $color-links: #fb5d00;
+  $color-links: #5ab54a;
 
   $color-placeholders: #a2acb4;
 
@@ -51,20 +51,20 @@
   $color-item-hover: #f4f4f5;
   $color-item-active: #ededed;
   $color-chat-hover: #f4f4f5;
-  $color-chat-active: #fb5d00;
-  $color-selection: #ff7a2e;
+  $color-chat-active: #5ab54a;
+  $color-selection: #5ab54a;
 
-  $color-message-reaction: #fff0e6;
-  $color-message-reaction-hover: #ffd7b8;
+  $color-message-reaction: #f2f6f1;
+  $color-message-reaction-hover: #e2ebe0;
   $color-message-reaction-own: #cef0ba;
   $color-message-reaction-own-hover: #b5e0a4;
-  $color-message-reaction-chosen-hover: #e05300;
+  $color-message-reaction-chosen-hover: #4c983e;
   $color-message-reaction-chosen-hover-own: #3f9d4b;
 
   $color-message-non-contact: #cceebf;
 
   $color-message-story-mention-from: #4ef390;
-  $color-message-story-mention-to: #ff9a4a;
+  $color-message-story-mention-to: #4c983e;
 
   :root {
     --color-background: #{$color-white};
@@ -105,7 +105,7 @@
     --color-composer-button: #{$color-text-secondary}CC;
     --color-toast-background: #202020CC;
 
-    --color-voice-transcribe-button: #fff0e6;
+    --color-voice-transcribe-button: #f2f6f1;
     --color-voice-transcribe-button-own: #cceebf;
 
     --color-primary: #{$color-primary};
@@ -147,7 +147,7 @@
 
     --color-list-icon: #{$color-white};
 
-    --color-code: #c44e00;
+    --color-code: #4c983e;
     --color-code-bg: #{rgba($color-text-secondary, 0.08)};
     --color-code-own: #3c7940;
     --color-code-own-bg: #{rgba($color-text-secondary, 0.08)};
@@ -181,7 +181,7 @@
     --color-white: #{$color-white};
     --color-gray: #{$color-gray};
 
-    --color-chat-username: #c44e00;
+    --color-chat-username: #4c983e;
     --color-chat-hover: #{$color-chat-hover};
     --color-chat-active: #{$color-chat-active};
     --color-item-hover: #{$color-item-hover};
@@ -191,7 +191,7 @@
     --color-selection-highlight-emoji: rgba(#{toRGB($color-selection)}, 0.7);
 
     --color-avatar-story-unread-from: #34c578;
-    --color-avatar-story-unread-to: #fb5d00;
+    --color-avatar-story-unread-to: #5ab54a;
     --color-avatar-story-friend-unread-from: #c9eb38;
     --color-avatar-story-friend-unread-to: #09c167;
 
