@@ -8,17 +8,17 @@ export const FALLBACK_THEME_PARAMS: ApiThemeParameters = {
   bg_color: '#ffffff',
   text_color: '#000000',
   hint_color: '#707579',
-  link_color: '#fb5d00',
-  button_color: '#fb5d00',
+  link_color: '#5ab54a',
+  button_color: '#5ab54a',
   button_text_color: '#ffffff',
-  secondary_bg_color: '#f4f4f5',
+  secondary_bg_color: '#f8f8f9',
   header_bg_color: '#ffffff',
-  accent_text_color: '#fb5d00',
+  accent_text_color: '#5ab54a',
   section_bg_color: '#ffffff',
   section_header_text_color: '#707579',
   subtitle_text_color: '#707579',
   destructive_text_color: '#e53935',
-  section_separator_color: '#c8c6cc',
+  section_separator_color: '#d4d2d8',
 };
 
 export function extractCurrentThemeParams(): ApiThemeParameters {

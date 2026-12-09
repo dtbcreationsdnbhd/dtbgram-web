@@ -734,9 +734,9 @@ function useWaveformCanvas(
       return;
     }
 
-    const fillColor = theme === 'dark' ? '#5C3A28' : '#FFD7B8';
-    const fillOwnColor = theme === 'dark' ? '#E8A070' : '#AEDFA4';
-    const progressFillColor = theme === 'dark' ? '#FF7A2E' : '#FB5D00';
+    const fillColor = theme === 'dark' ? '#2A4225' : '#E2EBE0';
+    const fillOwnColor = theme === 'dark' ? '#AEC9A9' : '#AEDFA4';
+    const progressFillColor = theme === 'dark' ? '#5D9253' : '#5AB54A';
     const progressFillOwnColor = theme === 'dark' ? '#FFFFFF' : '#4FAE4E';
 
     const fillStyle = isOwn ? fillOwnColor : fillColor;

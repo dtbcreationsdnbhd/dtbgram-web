@@ -4,7 +4,7 @@ import { MAX_WORKERS, requestMediaWorker } from '../../../../util/launchMediaWor
 
 const SELECTED_APPENDIX_COLORS = {
   dark: {
-    outgoing: 'rgb(196,90,30)',
+    outgoing: 'rgb(78,123,70)',
     incoming: 'rgb(33,33,33)',
   },
   light: {
