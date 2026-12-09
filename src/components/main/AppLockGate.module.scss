@@ -70,7 +70,7 @@
   outline: none;
 
   &:focus {
-    border-color: #3390ec;
+    border-color: var(--color-primary, #5ab54a);
   }
 }
 
@@ -101,7 +101,7 @@
   font-weight: 500;
   color: #ffffff;
 
-  background: #3390ec;
+  background: var(--color-primary, #5ab54a);
 
   &:disabled {
     cursor: default;
