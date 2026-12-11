@@ -176,6 +176,14 @@ export interface ActionPayloads {
   faveSticker: { sticker: ApiSticker } & WithTabId;
   unfaveSticker: { sticker: ApiSticker };
   toggleStickerSet: { stickerSetId: string };
+  // createCustomSticker: {
+  //   title: string;
+  //   shortName: string;
+  //   emoji: string;
+  //   file: File;
+  //   stickerSetId?: string;
+  //   accessHash?: string;
+  // };
   loadEmojiKeywords: { language: string };
 
   // groups

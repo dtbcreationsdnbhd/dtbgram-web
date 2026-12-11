@@ -66,6 +66,8 @@ export class RichEditorTooltipsController {
 
   private isFormatterDismissalBlocked = false;
 
+  private isFormatterForced = false;
+
   private isDestroyed = false;
 
   constructor(editor: Editor, config: RichEditorTooltipsConfig) {
@@ -118,9 +120,28 @@ export class RichEditorTooltipsController {
     this.render();
   }
 
+  public openFormatter(range: TiptapRange) {
+    if (this.isDestroyed || this.editor.isDestroyed || !this.config.formatter) {
+      return false;
+    }
+
+    this.isFormatterForced = true;
+    this.updateFormatter(range);
+    return true;
+  }
+
   public updateFormatter(range?: TiptapRange, hasDocChanged = false) {
     if (this.isDestroyed) {
       return;
+    }
+
+    if (this.isFormatterForced && !range) {
+      const { selection } = this.editor.state;
+      if (selection instanceof TextSelection && !selection.empty) {
+        range = { from: selection.from, to: selection.to };
+      } else {
+        this.isFormatterForced = false;
+      }
     }
 
     if (hasDocChanged && !range) {
@@ -229,6 +250,7 @@ export class RichEditorTooltipsController {
   }
 
   public closeFormatter = () => {
+    this.isFormatterForced = false;
     if (!this.formatterRange || this.editor.isDestroyed) {
       return;
     }
@@ -599,6 +621,7 @@ export class RichEditorTooltipsController {
       || this.editor.isDestroyed
       || !(event.target instanceof Node)
       || this.renderer.element.contains(event.target)
+      || (event.target instanceof Element && event.target.closest('.composer-format-button'))
     ) {
       return;
     }

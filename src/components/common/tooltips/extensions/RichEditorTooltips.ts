@@ -85,6 +85,15 @@ export function refreshRichEditorTooltips(editor: Editor) {
   }
 }
 
+export function openRichEditorFormatter(editor: Editor, range: { from: number; to: number }) {
+  if (editor.isDestroyed) {
+    return false;
+  }
+
+  const storage = (editor.storage as AnyLiteral).richEditorTooltips as RichEditorTooltipsStorage | undefined;
+  return storage?.controller?.openFormatter(range) || false;
+}
+
 export function openRichEditorFormatterControl(editor: Editor, control: RichEditorFormatterControl) {
   if (editor.isDestroyed) {
     return false;
