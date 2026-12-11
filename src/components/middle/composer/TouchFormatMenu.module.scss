@@ -1,0 +1,81 @@
+.root {
+  --format-item-height: 2.75rem;
+
+  touch-action: none;
+  user-select: none;
+
+  position: fixed;
+  z-index: calc(var(--z-menu-bubble) + 12);
+  top: 0;
+  left: 0;
+
+  overflow: auto;
+
+  min-width: 13.5rem;
+  max-height: calc(var(--format-item-height) * 5);
+  padding: 0.375rem 0;
+  border-radius: 0.875rem;
+
+  visibility: hidden;
+  background: var(--color-background);
+  box-shadow: 0 0.25rem 1.25rem var(--color-default-shadow);
+}
+
+.item {
+  cursor: var(--custom-cursor, pointer);
+
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: none;
+
+  font: inherit;
+  font-size: 1rem;
+  color: var(--color-text);
+  text-align: start;
+
+  appearance: none;
+  background: transparent;
+
+  -webkit-text-fill-color: var(--color-text);
+}
+
+.itemIcon {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  color: var(--color-text);
+
+  -webkit-text-fill-color: var(--color-text);
+}
+
+.active {
+  color: var(--color-primary);
+
+  -webkit-text-fill-color: var(--color-primary);
+
+  .itemIcon,
+  .check {
+    color: var(--color-primary);
+
+    -webkit-text-fill-color: var(--color-primary);
+  }
+}
+
+.check {
+  margin-inline-start: auto;
+  font-size: 1.125rem;
+}
+
+.formatList {
+  overflow: auto;
+  max-height: calc(var(--format-item-height) * 4);
+}
+
+.formatOption {
+  height: var(--format-item-height);
+  padding-top: 0;
+  padding-bottom: 0;
+}

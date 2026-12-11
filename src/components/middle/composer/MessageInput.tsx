@@ -1,4 +1,5 @@
-import { TextSelection } from '@tiptap/pm/state';
+import type { Editor } from '@tiptap/core';
+import { TextSelection, type Transaction } from '@tiptap/pm/state';
 import type { ElementRef, TeactNode } from '../../../lib/teact/teact';
 import {
   memo, useEffect, useLayoutEffect, useMemo,
@@ -34,6 +35,7 @@ import { debounce, fastRaf } from '../../../util/schedulers';
 import { getUtf8Length } from '../../../util/textFormat';
 import tiptapStyles from '../../../util/tiptap/styling.module.scss';
 import renderText from '../../common/helpers/renderText';
+import { mapEditorRange } from '../../ui/textInput/richEditorFormatting';
 import {
   getRichInputAsFormatted,
   hasUnsupportedRichBlocks,
@@ -56,6 +58,59 @@ import { refreshRichEditorTooltips } from '../../common/tooltips/extensions/Rich
 import Button from '../../ui/Button';
 import FormattedDateModal from './FormattedDateModal';
 import RichEditorToolbar from './RichEditorToolbar';
+import TouchFormatMenu from './TouchFormatMenu';
+
+type TouchFormatSelection = {
+  from: number;
+  to: number;
+};
+
+function getMountedEditorDom(editor: Editor) {
+  if (editor.isDestroyed) {
+    return undefined;
+  }
+
+  try {
+    return editor.view.dom;
+  } catch (err) {
+    return undefined;
+  }
+}
+
+function readTouchFormatRange(editor: Editor) {
+  const dom = getMountedEditorDom(editor);
+  if (!dom) {
+    return undefined;
+  }
+
+  const { selection } = editor.state;
+  if (selection instanceof TextSelection && !selection.empty) {
+    return { from: selection.from, to: selection.to };
+  }
+
+  // iOS reports the DOM selection while the system menu is open, before the editor state catches up
+  const domSelection = window.getSelection();
+  if (!domSelection || domSelection.isCollapsed || !domSelection.anchorNode || !domSelection.focusNode) {
+    return undefined;
+  }
+
+  if (!dom.contains(domSelection.anchorNode) || !dom.contains(domSelection.focusNode)) {
+    return undefined;
+  }
+
+  try {
+    const anchor = editor.view.posAtDOM(domSelection.anchorNode, domSelection.anchorOffset);
+    const head = editor.view.posAtDOM(domSelection.focusNode, domSelection.focusOffset);
+    const from = Math.max(0, Math.min(anchor, head));
+    const to = Math.min(editor.state.doc.content.size, Math.max(anchor, head));
+    if (from >= to) {
+      return undefined;
+    }
+    return { from, to };
+  } catch (err) {
+    return undefined;
+  }
+}
 
 const CONTEXT_MENU_CLOSE_DELAY_MS = 100;
 const TRANSITION_DURATION_FACTOR = 50;
@@ -167,8 +222,12 @@ const MessageInput = ({
   const onFocusRef = useStateRef(onFocus);
   const isContextMenuOpenRef = useRef(false);
   const isTextFormatterDisabledRef = useRef(IS_ANDROID);
+  const keepTouchFormatMenuRef = useRef(false);
+  const isHidingIosCalloutRef = useRef(false);
+  const resetTouchSelectionRef = useRef<NoneToVoidFunction>();
   const [dateEditTarget, setDateEditTarget] = useState<RichEditorDateClickTarget>();
   const [isDateEditorOpen, openDateEditor, closeDateEditor] = useFlag();
+  const [formatRange, setFormatRange] = useState<TouchFormatSelection>();
   const { isMobile } = useAppLayout();
   const isMobileDevice = isMobile && (IS_IOS || IS_ANDROID);
   const richValue = richEditor.value;
@@ -630,19 +689,28 @@ const MessageInput = ({
     }
   }
 
-  function handleAndroidContextMenu(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
-    if (!editor || editor.isDestroyed || editor.state.selection.empty) {
+  function handleTouchContextMenu(e: React.MouseEvent<HTMLDivElement, MouseEvent>) {
+    if (!IS_TOUCH_ENV || !formatRange) {
       return;
     }
 
-    isTextFormatterDisabledRef.current = !isTextFormatterDisabledRef.current;
-
-    if (!isTextFormatterDisabledRef.current) {
-      e.preventDefault();
-      e.stopPropagation();
-    }
-    refreshRichEditorTooltips(editor);
+    e.preventDefault();
+    e.stopPropagation();
   }
+
+  const handleCloseTouchFormatter = useLastCallback(() => {
+    keepTouchFormatMenuRef.current = false;
+    resetTouchSelectionRef.current?.();
+    setFormatRange(undefined);
+    if (!editor || editor.isDestroyed) return;
+    const dom = getMountedEditorDom(editor);
+    if (dom) {
+      dom.style.removeProperty('-webkit-user-select');
+      dom.style.removeProperty('user-select');
+    }
+    const head = editor.state.selection.head;
+    editor.chain().setTouchFormatHighlight(false).setTextSelection(head).run();
+  });
 
   function handleClick() {
     if (isAttachmentModalInput || canSendPlainText || (isStoryInput && isNeedPremium)) return;
@@ -660,6 +728,132 @@ const MessageInput = ({
     richEditor.setValue(nextValue.blocks.length ? nextValue : undefined);
     syncCloneWithSource(editor?.view.dom);
   }
+
+  useEffect(() => {
+    const dom = editor ? getMountedEditorDom(editor) : undefined;
+    if (!IS_TOUCH_ENV || !editor || !dom) {
+      setFormatRange(undefined);
+      return undefined;
+    }
+
+    let currentFrom: number | undefined;
+    let currentTo: number | undefined;
+
+    resetTouchSelectionRef.current = () => {
+      currentFrom = undefined;
+      currentTo = undefined;
+    };
+
+    const updateSelection = () => {
+      if (isHidingIosCalloutRef.current) {
+        return;
+      }
+      const next = readTouchFormatRange(editor);
+      if (currentFrom === next?.from && currentTo === next?.to) {
+        return;
+      }
+      currentFrom = next?.from;
+      currentTo = next?.to;
+      if (!next) {
+        if (IS_IOS && keepTouchFormatMenuRef.current) {
+          return;
+        }
+        keepTouchFormatMenuRef.current = false;
+        setFormatRange(undefined);
+        return;
+      }
+      setFormatRange({
+        from: next.from,
+        to: next.to,
+      });
+      if (!IS_IOS) {
+        return;
+      }
+
+      // Collapse the iOS selection so the system menu closes and the app menu stays visible
+      keepTouchFormatMenuRef.current = true;
+      isHidingIosCalloutRef.current = true;
+      const editorDom = getMountedEditorDom(editor);
+      if (editorDom) {
+        editorDom.style.setProperty('-webkit-user-select', 'none');
+        editorDom.style.setProperty('user-select', 'none');
+      }
+      const head = editor.state.selection.head;
+      editor.chain().setTouchFormatHighlight({ from: next.from, to: next.to }).setTextSelection(head).run();
+      window.getSelection()?.removeAllRanges();
+      isHidingIosCalloutRef.current = false;
+    };
+
+    const handleContextMenu = (event: Event) => {
+      const domSelection = window.getSelection();
+      const hasDomSelection = Boolean(
+        domSelection
+        && !domSelection.isCollapsed
+        && domSelection.anchorNode
+        && dom.contains(domSelection.anchorNode),
+      );
+      if (!hasDomSelection && editor.state.selection.empty) {
+        return;
+      }
+      event.preventDefault();
+    };
+
+    const releaseTrackedMenu = () => {
+      currentFrom = undefined;
+      currentTo = undefined;
+      keepTouchFormatMenuRef.current = false;
+      setFormatRange(undefined);
+      const editorDom = getMountedEditorDom(editor);
+      if (editorDom) {
+        editorDom.style.removeProperty('-webkit-user-select');
+        editorDom.style.removeProperty('user-select');
+      }
+    };
+
+    const handleTransaction = ({
+      transaction,
+      appendedTransactions,
+    }: {
+      transaction: Transaction;
+      appendedTransactions: Transaction[];
+    }) => {
+      const steps = [transaction, ...appendedTransactions].filter((step) => step.docChanged);
+      if (!steps.length || currentFrom === undefined || currentTo === undefined) {
+        return;
+      }
+
+      let mapped: { from: number; to: number } | undefined = { from: currentFrom, to: currentTo };
+      for (const step of steps) {
+        if (!mapped) {
+          break;
+        }
+        mapped = mapEditorRange(mapped, step.mapping);
+      }
+      if (!mapped) {
+        releaseTrackedMenu();
+        return;
+      }
+
+      currentFrom = mapped.from;
+      currentTo = mapped.to;
+      setFormatRange({
+        from: mapped.from,
+        to: mapped.to,
+      });
+    };
+
+    updateSelection();
+    editor.on('selectionUpdate', updateSelection);
+    editor.on('transaction', handleTransaction);
+    document.addEventListener('selectionchange', updateSelection);
+    dom.addEventListener('contextmenu', handleContextMenu);
+    return () => {
+      editor.off('selectionUpdate', updateSelection);
+      editor.off('transaction', handleTransaction);
+      document.removeEventListener('selectionchange', updateSelection);
+      dom.removeEventListener('contextmenu', handleContextMenu);
+    };
+  }, [editor, isRichEditorReady]);
 
   useEffect(() => {
     if (IS_TOUCH_ENV) {
@@ -825,7 +1019,7 @@ const MessageInput = ({
               onDoubleClick={DEBUG ? handleDebugDoubleClick : undefined}
               onKeyDown={handleKeyDown}
               onMouseDown={handleMouseDown}
-              onContextMenu={IS_ANDROID ? handleAndroidContextMenu : undefined}
+              onContextMenu={IS_TOUCH_ENV ? handleTouchContextMenu : undefined}
               aria-label={placeholderAriaLabel}
               onFocus={!isNeedPremium ? onFocusRef.current : undefined}
               onBlur={!isNeedPremium ? onBlurRef.current : undefined}
@@ -851,6 +1045,13 @@ const MessageInput = ({
           </div>
         </div>
       </div>
+      {IS_TOUCH_ENV && isMainInput && canRenderRichEditor && isRichEditorEditable && formatRange && editor && (
+        <TouchFormatMenu
+          editor={editor}
+          range={formatRange}
+          onClose={handleCloseTouchFormatter}
+        />
+      )}
       <div
         ref={scrollerCloneRef}
         aria-hidden

@@ -1,7 +1,7 @@
 import { type Editor, Extension } from '@tiptap/core';
 import { Fragment, type Node as ProseMirrorNode } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type Transaction } from '@tiptap/pm/state';
-import { canSplit, findWrapping } from '@tiptap/pm/transform';
+import { canSplit, findWrapping, type Mappable } from '@tiptap/pm/transform';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
 
 import { unwrapRichEditorQuote } from '../../middle/composer/helpers/richEditorQuote';
@@ -16,7 +16,32 @@ const BLOCK_SEPARATOR = '\n';
 const CODE_BLOCK_NODE_TYPE = 'codeBlock';
 const CODE_MARK_TYPE = 'code';
 const PARAGRAPH_NODE_TYPE = 'paragraph';
-const FORMATTER_SELECTION_HIGHLIGHT_KEY = new PluginKey<boolean>('formatterSelectionHighlight');
+type FormatterHighlight = boolean | EditorRange;
+
+const FORMATTER_SELECTION_HIGHLIGHT_KEY = new PluginKey<FormatterHighlight>('formatterSelectionHighlight');
+
+function getFormatterHighlightRange(
+  stored: FormatterHighlight | undefined,
+  selection: { from: number; to: number; empty: boolean },
+  isEditorFocused: boolean,
+) {
+  if (!stored) {
+    return undefined;
+  }
+  if (typeof stored === 'object') {
+    return stored.from === stored.to ? undefined : stored;
+  }
+  if (isEditorFocused || selection.empty) {
+    return undefined;
+  }
+  return { from: selection.from, to: selection.to };
+}
+
+export function mapEditorRange(range: EditorRange, mapping: Mappable) {
+  const from = mapping.map(range.from, 1);
+  const to = mapping.map(range.to, -1);
+  return from < to ? { from, to } : undefined;
+}
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
@@ -24,6 +49,7 @@ declare module '@tiptap/core' {
       toggleSelectionBlockquote: () => ReturnType;
       toggleSelectionCode: () => ReturnType;
       setFormatterSelectionHighlight: (isVisible: boolean) => ReturnType;
+      setTouchFormatHighlight: (range: { from: number; to: number } | false) => ReturnType;
     };
   }
 }
@@ -99,6 +125,12 @@ export function buildRichEditorFormatting(getIsRichInputExpanded: () => boolean)
           }
           return true;
         },
+        setTouchFormatHighlight: (range: { from: number; to: number } | false) => ({ tr, dispatch }) => {
+          if (dispatch) {
+            tr.setMeta(FORMATTER_SELECTION_HIGHLIGHT_KEY, range);
+          }
+          return true;
+        },
       };
     },
 
@@ -136,21 +168,34 @@ export function buildRichEditorFormatting(getIsRichInputExpanded: () => boolean)
     addProseMirrorPlugins() {
       const { editor } = this;
 
-      return [new Plugin<boolean>({
+      return [new Plugin<FormatterHighlight>({
         key: FORMATTER_SELECTION_HIGHLIGHT_KEY,
         state: {
           init: () => false,
-          apply: (transaction, isVisible) => (
-            transaction.getMeta(FORMATTER_SELECTION_HIGHLIGHT_KEY) ?? isVisible
-          ),
+          apply: (transaction, current) => {
+            const stored = transaction.getMeta(FORMATTER_SELECTION_HIGHLIGHT_KEY);
+            if (stored !== undefined) {
+              return stored;
+            }
+            if (!current || typeof current !== 'object' || !transaction.docChanged) {
+              return current;
+            }
+            const mapped = mapEditorRange(current, transaction.mapping);
+            if (!mapped) {
+              return false;
+            }
+            return mapped.from === current.from && mapped.to === current.to ? current : mapped;
+          },
         },
         props: {
           decorations: (state) => {
-            if (!FORMATTER_SELECTION_HIGHLIGHT_KEY.getState(state) || editor.isFocused || state.selection.empty) {
+            const stored = FORMATTER_SELECTION_HIGHLIGHT_KEY.getState(state);
+            const range = getFormatterHighlightRange(stored, state.selection, editor.isFocused);
+            if (!range) {
               return undefined;
             }
 
-            return DecorationSet.create(state.doc, [Decoration.inline(state.selection.from, state.selection.to, {
+            return DecorationSet.create(state.doc, [Decoration.inline(range.from, range.to, {
               class: styles.selectionHighlight,
             })]);
           },

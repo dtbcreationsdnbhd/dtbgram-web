@@ -35,6 +35,12 @@
   }
 }
 
+// .createSticker {
+//   display: inline-flex;
+//   margin-inline-end: 0.25rem;
+//   vertical-align: middle;
+// }
+
 .header {
   scrollbar-color: rgba(0, 0, 0, 0);
   scrollbar-width: none;
@@ -120,6 +126,8 @@
 
 .pickerDisabled {
   display: flex;
+  // flex-direction: column;
+  // gap: 0.75rem;
   align-items: center;
   justify-content: center;
 
