@@ -18,6 +18,7 @@ import {
   ALL_FOLDER_ID, ANIMATION_LEVEL_DEFAULT,
   ARCHIVED_FOLDER_ID,
   DEBUG,
+  DEFAULT_AUTH_CODE_LENGTH,
   EPHEMERAL_MESSAGE_TTL_SECONDS,
   FOLDERS_POSITION_DEFAULT,
   GLOBAL_STATE_CACHE_ARCHIVED_CHAT_LIST_LIMIT,
@@ -532,6 +533,10 @@ function unsafeMigrateCache(cached: GlobalState, initialState: GlobalState) {
   if (!cached.auth) {
     cached.auth = initialState.auth;
     cached.auth.rememberMe = untypedCached.rememberMe;
+  }
+
+  if (cached.auth.codeLength === undefined) {
+    cached.auth.codeLength = DEFAULT_AUTH_CODE_LENGTH;
   }
 
   if (cached.audioPlayer.volume === undefined) {

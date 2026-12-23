@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from '../../../../lib/teact/teac
 import type { ApiInputRichMessage } from '../../../../api/types';
 import type { RichEditor, RichEditorRoot } from '../richEditorTypes';
 
+import { areDeepEqual } from '../../../../util/areDeepEqual';
 import { Bundles, loadBundle } from '../../../../util/moduleLoader';
 import setEditorContentWithoutHistory from '../../../../util/tiptap/setEditorContentWithoutHistory';
 import {
@@ -158,9 +159,16 @@ export default function useRichEditor() {
       const valueToSet = nextValue || EMPTY_RICH_MESSAGE;
       valueRef.current = valueToSet;
       setCurrentValue(valueToSet);
-      if (editorRef.current) {
-        setEditorContentWithoutHistory(editorRef.current, buildTiptapJsonFromRichMessage(valueToSet));
+      const editor = editorRef.current;
+      if (!editor) return;
+
+      const content = buildTiptapJsonFromRichMessage(valueToSet);
+      // Rewriting identical content resets the DOM and breaks an active IME composition
+      if (areDeepEqual(buildRichMessageFromTiptapJson(editor.getJSON()), buildRichMessageFromTiptapJson(content))) {
+        return;
       }
+
+      setEditorContentWithoutHistory(editor, content);
     },
     undo: () => {
       editorRef.current?.chain().focus().undo().run();

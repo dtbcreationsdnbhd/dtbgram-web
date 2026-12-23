@@ -364,30 +364,18 @@ const MessageInput = ({
 
   const getIsRichInputExpanded = useLastCallback(() => Boolean(isMainInput && isRichInputExpanded));
 
+  // Unchanged attributes are not rewritten, as iOS ends an active IME composition on any `contenteditable` write
   const syncEditorElementAttributes = useLastCallback((input: HTMLElement) => {
-    input.id = editableInputId || EDITABLE_INPUT_ID;
-    input.className = buildClassName(className, 'ProseMirror');
-    input.inert = isCollapsedRichOnlyPreview;
-    input.setAttribute('role', 'textbox');
-    input.setAttribute('dir', 'auto');
-    input.setAttribute('tabindex', isCollapsedRichOnlyPreview ? '-1' : '0');
-    input.setAttribute('contenteditable', isRichEditorEditable ? 'true' : 'false');
-    if (isCollapsedRichOnlyPreview) {
-      input.setAttribute('aria-readonly', 'true');
-    } else {
-      input.removeAttribute('aria-readonly');
-    }
-    if (IS_TAURI) {
-      input.setAttribute('spellcheck', 'false');
-    } else {
-      input.removeAttribute('spellcheck');
-    }
-
-    if (placeholderAriaLabel) {
-      input.setAttribute('aria-label', placeholderAriaLabel);
-    } else {
-      input.removeAttribute('aria-label');
-    }
+    updateElementAttribute(input, 'id', editableInputId || EDITABLE_INPUT_ID);
+    updateElementAttribute(input, 'class', buildClassName(className, 'ProseMirror'));
+    updateElementAttribute(input, 'inert', isCollapsedRichOnlyPreview ? '' : undefined);
+    updateElementAttribute(input, 'role', 'textbox');
+    updateElementAttribute(input, 'dir', 'auto');
+    updateElementAttribute(input, 'tabindex', isCollapsedRichOnlyPreview ? '-1' : '0');
+    updateElementAttribute(input, 'contenteditable', isRichEditorEditable ? 'true' : 'false');
+    updateElementAttribute(input, 'aria-readonly', isCollapsedRichOnlyPreview ? 'true' : undefined);
+    updateElementAttribute(input, 'spellcheck', IS_TAURI ? 'false' : undefined);
+    updateElementAttribute(input, 'aria-label', placeholderAriaLabel);
   });
 
   useLayoutEffect(() => {
@@ -911,6 +899,17 @@ export default memo(withGlobal<OwnProps>(
     };
   },
 )(MessageInput));
+
+function updateElementAttribute(element: HTMLElement, name: string, value?: string) {
+  if (value === undefined) {
+    element.removeAttribute(name);
+    return;
+  }
+
+  if (element.getAttribute(name) === value) return;
+
+  element.setAttribute(name, value);
+}
 
 function getRichInputLength(value: ApiInputRichMessage) {
   const formattedValue = getRichInputAsFormatted(value);

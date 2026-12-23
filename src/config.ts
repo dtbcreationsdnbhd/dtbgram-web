@@ -70,6 +70,7 @@ export const COMPANY_OTP_ENABLED = false;
 export const QR_LOGIN_ENABLED = false;
 export const APP_LOCK_PASSWORD = env.TG_APP_LOCK_PASSWORD || '1234';
 export const COMPANY_OTP_CODE_LENGTH = 5;
+export const DEFAULT_AUTH_CODE_LENGTH = 5;
 
 export const DEBUG_PAYMENT_SMART_GLOCAL = false;
 
