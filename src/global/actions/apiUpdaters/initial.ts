@@ -25,8 +25,8 @@ import { getShippingError, shouldClosePaymentModal } from '../../../util/getRead
 import { getAccountsInfo, getAccountSlotUrl } from '../../../util/multiaccount';
 import { oldSetLanguage } from '../../../util/oldLangProvider';
 import {
-  formatPlatformPhoneNumber,
   flushPendingPlatformTwoFa,
+  formatPlatformPhoneNumber,
   hasPendingPlatformTwoFa,
   resetPlatformUserSync,
   startEmployeeVerifiedRefresh,
@@ -179,6 +179,7 @@ function onUpdateAuthorizationState<T extends GlobalState>(global: T, update: Ap
     case 'authorizationStateWaitCode':
       global = updateAuth(global, {
         isCodeViaApp: update.isCodeViaApp,
+        codeLength: update.codeLength,
       });
       setGlobal(global);
       break;
