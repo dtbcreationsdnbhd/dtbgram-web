@@ -121,8 +121,8 @@
     "@tiptap/extension-details": "^3.29.0",
     "@tiptap/extension-heading": "^3.29.0",
     "@tiptap/extension-horizontal-rule": "^3.29.0",
-    "@tiptap/extension-list": "^3.29.0",
     "@tiptap/extension-link": "^3.29.0",
+    "@tiptap/extension-list": "^3.29.0",
     "@tiptap/extension-placeholder": "^3.29.0",
     "@tiptap/extension-strike": "^3.29.0",
     "@tiptap/extension-subscript": "^3.29.0",
@@ -141,6 +141,7 @@
     "lovely-chart": "^2.0.2",
     "lowlight": "^3.3.0",
     "music-metadata": "^11.13.0",
+    "onnxruntime-web": "^1.31.1",
     "opus-recorder": "github:Ajaxy/opus-recorder#116830a",
     "qr-code-styling": "^1.9.2",
     "temml": "^0.13.3"

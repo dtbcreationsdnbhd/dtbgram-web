@@ -80,6 +80,7 @@ type OwnProps = {
   canReschedule?: boolean;
   canReply?: boolean;
   canQuote?: boolean;
+  canQuoteMessage?: boolean;
   repliesThreadInfo?: ApiThreadInfo;
   canPin?: boolean;
   canUnpin?: boolean;
@@ -121,6 +122,7 @@ type OwnProps = {
   shouldRenderShowWhen?: boolean;
   canLoadReadDate?: boolean;
   onReply?: NoneToVoidFunction;
+  onQuote?: NoneToVoidFunction;
   onOpenThread?: VoidFunction;
   onEdit?: NoneToVoidFunction;
   onAppendTodoList?: NoneToVoidFunction;
@@ -189,6 +191,7 @@ const MessageContextMenu = ({
   canBuyPremium,
   canReply,
   canQuote,
+  canQuoteMessage,
   canEdit,
   canAppendTodoList,
   noReplies,
@@ -227,6 +230,7 @@ const MessageContextMenu = ({
   shouldRenderShowWhen,
   canLoadReadDate,
   onReply,
+  onQuote,
   onOpenThread,
   onEdit,
   onAppendTodoList,
@@ -468,6 +472,11 @@ const MessageContextMenu = ({
         {canReply && (
           <MenuItem icon="reply" onClick={onReply}>
             {oldLang(canQuote ? 'lng_context_quote_and_reply' : 'Reply')}
+          </MenuItem>
+        )}
+        {canQuoteMessage && (
+          <MenuItem icon="quote-text" onClick={onQuote}>
+            {lang('RichEditorBlockquote')}
           </MenuItem>
         )}
         {!noReplies && Boolean(repliesThreadInfo?.messagesCount) && (

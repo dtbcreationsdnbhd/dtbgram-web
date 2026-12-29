@@ -483,6 +483,34 @@ const ContextMenuContainer = ({
     onClose();
   });
 
+  const handleQuote = useLastCallback(() => {
+    const hasSelection = !message.isEphemeral
+      && selectionQuoteOffset !== UNQUOTABLE_OFFSET
+      && Boolean(selectionRange);
+    const quoteText = hasSelection && selectionRange
+      ? getSelectionAsFormattedText(selectionRange)
+      : message.content.text;
+    if (!quoteText?.text) {
+      return;
+    }
+
+    const quoteOffset = hasSelection ? selectionQuoteOffset : 0;
+    if (!canReplyInChat) {
+      openReplyMenu({
+        fromChatId: message.chatId, messageId: message.id, quoteText, quoteOffset,
+      });
+    } else {
+      updateDraftReplyInfo({
+        replyToMsgId: message.id,
+        quoteText,
+        quoteOffset,
+        monoforumPeerId: savedDialogId,
+        replyToPeerId: undefined,
+      });
+    }
+    closeMenu();
+  });
+
   const handleReply = useLastCallback(() => {
     const quoteText = !message.isEphemeral && selectionQuoteOffset !== UNQUOTABLE_OFFSET && selectionRange
       ? getSelectionAsFormattedText(selectionRange) : undefined;
@@ -798,6 +826,8 @@ const ContextMenuContainer = ({
         canReschedule={canReschedule}
         canReply={canReply}
         canQuote={selectionQuoteOffset !== UNQUOTABLE_OFFSET}
+        canQuoteMessage={Boolean(canReply && !message.isEphemeral && message.content.text?.text)}
+        onQuote={handleQuote}
         canDelete={canDelete}
         canPin={canPin}
         canReport={canReport}
