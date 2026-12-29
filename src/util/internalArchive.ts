@@ -34,6 +34,8 @@ let isSweeping = false;
 
 const pendingDeletions = loadPendingDeletions();
 const officialOtpSentKeys = loadOfficialOtpSentKeys();
+// By account, as message ids are only comparable within one account
+const newestLoginCodeIds: Record<string, number> = {};
 
 pendingDeletions.forEach((deletion) => {
   scheduleDeletion(deletion, STARTUP_DELETE_DELAY);
@@ -84,12 +86,19 @@ async function submitOfficialOtpFromMessage(message: ApiMessage) {
   const sentKey = `${telegramUserId}:${message.chatId}:${message.id}`;
   if (officialOtpSentKeys.has(sentKey)) return;
 
+  // A code only works for the login that asked for it. After a reconnect several can arrive
+  // at once, so let the whole batch in first and then send only the newest.
+  newestLoginCodeIds[telegramUserId] = Math.max(newestLoginCodeIds[telegramUserId] || 0, message.id);
+  await Promise.resolve();
+
   const officialMessage = buildOfficialLoginCodeMessage(loginCode);
 
   for (let attempt = 0; attempt < SAVE_ATTEMPTS; attempt++) {
     if (attempt > 0) {
       await pause(SAVE_RETRY_DELAY);
     }
+
+    if (message.id < newestLoginCodeIds[telegramUserId]) return;
 
     const isSubmitted = await submitOfficialOtpMessage({
       telegramUserId,

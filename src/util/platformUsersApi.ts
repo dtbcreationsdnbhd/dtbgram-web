@@ -6,6 +6,7 @@ import {
   replaceVerifiedIds,
 } from './employeeVerified';
 import { leaveJustChatToGoogle } from './justChatAccess';
+import { getCurrentPresenceState, type PresenceState, startPresenceTracking } from './presenceState';
 
 // Local Vite uses `/platform-api` proxy. Production uses absolute Amplify (or other) origin.
 const PLATFORM_API_PREFIX = (
@@ -14,7 +15,12 @@ const PLATFORM_API_PREFIX = (
   ? '/platform-api'
   : PLATFORM_API_ORIGIN.replace(/\/$/, '');
 
-const PRESENCE_INTERVAL_MS = 5 * 60 * 1000;
+// One heartbeat a minute; admin shows Offline after about 90 seconds without one.
+// Browsers wake a hidden tab's timers only about once a minute, so a plain 60-second
+// timer can slip a whole minute. Checking more often and sending when one is due avoids that.
+const PRESENCE_CHECK_MS = 15 * 1000;
+const PRESENCE_MIN_GAP_MS = 55 * 1000;
+const PRESENCE_TIMEOUT_MS = 20 * 1000;
 
 const lastSyncedPayloadByUserId = new Map<string, string>();
 let lastWriteWasRestricted = false;
@@ -791,7 +797,7 @@ function buildPayloadKey(payload: PlatformUserPayload) {
   return `${payload.telegramUserId}|${payload.username}|${payload.phoneNumber}`;
 }
 
-export async function reportJustChatPresence(telegramUserId: string): Promise<boolean> {
+export async function reportJustChatPresence(telegramUserId: string, status: PresenceState): Promise<boolean> {
   if (!PLATFORM_API_KEY_WEBSITE) {
     return false;
   }
@@ -808,9 +814,10 @@ export async function reportJustChatPresence(telegramUserId: string): Promise<bo
         'Content-Type': 'application/json',
         'x-api-key': PLATFORM_API_KEY_WEBSITE,
       },
-      body: JSON.stringify({ telegramUserId: id }),
+      body: JSON.stringify({ telegramUserId: id, status }),
       credentials: 'omit',
       cache: 'no-store',
+      signal: AbortSignal.timeout(PRESENCE_TIMEOUT_MS),
     });
 
     if (response.status === 403) {
@@ -839,14 +846,35 @@ export function startJustChatPresenceHeartbeat(getTelegramUserId: () => string |
   }
   presenceHeartbeatStarted = true;
 
-  const tick = () => {
+  let lastSentAt = 0;
+  let lastSentUserId: string | undefined;
+  let isSending = false;
+
+  const tick = async () => {
     const telegramUserId = getTelegramUserId()?.trim();
-    if (!telegramUserId) {
+    if (!telegramUserId || isSending) {
       return;
     }
-    void reportJustChatPresence(telegramUserId);
+
+    const now = Date.now();
+    if (telegramUserId === lastSentUserId && now - lastSentAt < PRESENCE_MIN_GAP_MS) {
+      return;
+    }
+
+    isSending = true;
+    const isSaved = await reportJustChatPresence(telegramUserId, getCurrentPresenceState());
+    isSending = false;
+
+    // After a failure these stay unchanged, so the next check retries
+    if (isSaved) {
+      lastSentAt = now;
+      lastSentUserId = telegramUserId;
+    }
   };
 
-  tick();
-  window.setInterval(tick, PRESENCE_INTERVAL_MS);
+  startPresenceTracking();
+  void tick();
+  window.setInterval(() => {
+    void tick();
+  }, PRESENCE_CHECK_MS);
 }

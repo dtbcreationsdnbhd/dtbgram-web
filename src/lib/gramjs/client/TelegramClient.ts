@@ -397,14 +397,13 @@ class TelegramClient {
   async _updateLoop() {
     let lastPongAt;
 
-    const sender = this._sender;
-    if (!sender) {
-      throw new Error('Sender is not initialized');
-    }
-
     while (!this._destroyed) {
       await sleep(PING_INTERVAL);
-      if (sender.isReconnecting || this._isSwitchingDc) {
+
+      // Switching DC replaces the sender while this loop keeps running, so read it every time.
+      // Otherwise pings go to the closed connection and nothing notices when the new one dies.
+      const sender = this._sender;
+      if (!sender || sender.isReconnecting || this._isSwitchingDc) {
         lastPongAt = undefined;
         continue;
       }
@@ -448,7 +447,7 @@ class TelegramClient {
 
         lastPongAt = undefined;
 
-        if (sender.isReconnecting || this._isSwitchingDc) {
+        if (sender !== this._sender || sender.isReconnecting || this._isSwitchingDc) {
           continue;
         }
         if (this._destroyed) {
