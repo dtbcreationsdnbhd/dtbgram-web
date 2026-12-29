@@ -859,6 +859,50 @@ addActionHandler('openStickerSet', async (global, actions, payload): Promise<voi
   setGlobal(global);
 });
 
+// addActionHandler('createCustomSticker', async (_global, actions, payload): Promise<void> => {
+//   const {
+//     title, shortName, emoji, file, stickerSetId, accessHash,
+//   } = payload;
+//
+//   let resolvedShortName = shortName.trim();
+//   if (!stickerSetId && !resolvedShortName) {
+//     resolvedShortName = await callApi('suggestStickerSetShortName', { title }) || '';
+//   }
+//
+//   if (!stickerSetId && resolvedShortName) {
+//     const isAvailable = await callApi('checkStickerSetShortName', { shortName: resolvedShortName });
+//     if (!isAvailable) {
+//       actions.showNotification({
+//         message: { key: 'StickerShortNameTaken' },
+//         tabId: getCurrentTabId(),
+//       });
+//       return;
+//     }
+//   }
+//
+//   const result = stickerSetId && accessHash
+//     ? await callApi('addStickerToSet', {
+//       stickerSetId, accessHash, emoji, file,
+//     })
+//     : await callApi('createStickerSet', {
+//       title, shortName: resolvedShortName, emoji, file,
+//     });
+//
+//   if (!result) {
+//     actions.showNotification({
+//       message: { key: 'StickerCreateFailed' },
+//       tabId: getCurrentTabId(),
+//     });
+//     return;
+//   }
+//
+//   actions.loadAddedStickers();
+//   actions.showNotification({
+//     message: { key: 'StickerCreated' },
+//     tabId: getCurrentTabId(),
+//   });
+// });
+
 addActionHandler('loadRecentEmojiStatuses', async (global): Promise<void> => {
   const result = await callApi('fetchRecentEmojiStatuses');
   if (!result) {

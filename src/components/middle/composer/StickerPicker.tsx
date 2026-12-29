@@ -42,6 +42,7 @@ import Avatar from '../../common/Avatar';
 import Icon from '../../common/icons/Icon';
 import StickerButton from '../../common/StickerButton';
 import StickerSet from '../../common/StickerSet';
+// import StickerEditorModal from '../../modals/stickerEditor/StickerEditorModal';
 import Button from '../../ui/Button';
 import Loading from '../../ui/Loading';
 import Transition from '../../ui/Transition.tsx';
@@ -134,6 +135,8 @@ const StickerPicker: FC<OwnProps & StateProps> = ({
   } = useStickerPickerObservers(containerRef, headerRef, prefix, isHidden);
 
   const lang = useOldLang();
+  // const typedLang = useLang();
+  // const [isStickerEditorOpen, setIsStickerEditorOpen] = useState(false);
 
   const areAddedLoaded = Boolean(addedSetIds);
 
@@ -338,6 +341,24 @@ const StickerPicker: FC<OwnProps & StateProps> = ({
   );
 
   const isLoading = !shouldRenderContents && (canSendStickers || isForEffects) && !noPopulatedSets;
+
+  // Create sticker is disabled for now.
+  // {!isForEffects && (
+  //   <Button
+  //     round
+  //     faded
+  //     color="translucent"
+  //     iconName="add"
+  //     ariaLabel={typedLang('CreateSticker')}
+  //     className={styles.createSticker}
+  //     onClick={() => setIsStickerEditorOpen(true)}
+  //   />
+  // )}
+  // <StickerEditorModal
+  //   isOpen={isStickerEditorOpen}
+  //   stickerSets={allSets.filter((set) => set.accessHash !== '0' && !('isEmoji' in set && set.isEmoji))}
+  //   onClose={() => setIsStickerEditorOpen(false)}
+  // />
 
   return (
     <Transition className={fullClassName} activeKey={isLoading ? 0 : 1} name="fade" shouldCleanup>

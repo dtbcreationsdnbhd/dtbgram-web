@@ -19,6 +19,7 @@ import {
 import localDb from '../localDb';
 import { sendApiUpdate } from '../updates/apiUpdateEmitter';
 import { invokeRequest } from './client';
+// import { invokeRequest, uploadFile } from './client';
 
 export async function fetchCustomEmojiSets({ hash }: { hash?: string }) {
   const allStickers = await invokeRequest(new GramJs.messages.GetEmojiStickers({
@@ -547,6 +548,129 @@ export async function fetchRecentEmojiStatuses(hash?: string) {
     emojiStatuses,
   };
 }
+
+/*
+const STICKER_SIDE = 512;
+
+export async function suggestStickerSetShortName({ title }: { title: string }) {
+  const result = await invokeRequest(new GramJs.stickers.SuggestShortName({ title }));
+  if (!result) {
+    return undefined;
+  }
+
+  return result.shortName;
+}
+
+export async function checkStickerSetShortName({ shortName }: { shortName: string }) {
+  const result = await invokeRequest(new GramJs.stickers.CheckShortName({ shortName }), {
+    shouldReturnTrue: true,
+  });
+
+  return result;
+}
+
+export async function createStickerSet({
+  title, shortName, emoji, file,
+}: {
+  title: string;
+  shortName: string;
+  emoji: string;
+  file: File;
+}) {
+  const document = await uploadStickerDocument(file, emoji);
+  if (!document) {
+    return undefined;
+  }
+
+  const result = await invokeRequest(new GramJs.stickers.CreateStickerSet({
+    userId: new GramJs.InputUserSelf(),
+    title,
+    shortName,
+    software: 'Kingdom Ascend',
+    stickers: [new GramJs.InputStickerSetItem({
+      document,
+      emoji,
+    })],
+  }));
+
+  if (!result || result instanceof GramJs.messages.StickerSetNotModified) {
+    return undefined;
+  }
+
+  return {
+    id: String(result.set.id),
+    accessHash: String(result.set.accessHash),
+  };
+}
+
+export async function addStickerToSet({
+  stickerSetId, accessHash, emoji, file,
+}: {
+  stickerSetId: string;
+  accessHash: string;
+  emoji: string;
+  file: File;
+}) {
+  const document = await uploadStickerDocument(file, emoji);
+  if (!document) {
+    return undefined;
+  }
+
+  const result = await invokeRequest(new GramJs.stickers.AddStickerToSet({
+    stickerset: buildInputStickerSet(stickerSetId, accessHash),
+    sticker: new GramJs.InputStickerSetItem({
+      document,
+      emoji,
+    }),
+  }));
+
+  if (!result || result instanceof GramJs.messages.StickerSetNotModified) {
+    return undefined;
+  }
+
+  return {
+    id: String(result.set.id),
+    accessHash: String(result.set.accessHash),
+  };
+}
+
+async function uploadStickerDocument(file: File, emoji: string) {
+  const uploaded = await uploadFile(file);
+  if (!uploaded) {
+    return undefined;
+  }
+
+  const media = await invokeRequest(new GramJs.messages.UploadMedia({
+    peer: new GramJs.InputPeerSelf(),
+    media: new GramJs.InputMediaUploadedDocument({
+      file: uploaded,
+      mimeType: file.type || 'image/webp',
+      attributes: [
+        new GramJs.DocumentAttributeFilename({ fileName: file.name || 'sticker.webp' }),
+        new GramJs.DocumentAttributeImageSize({ w: STICKER_SIDE, h: STICKER_SIDE }),
+        new GramJs.DocumentAttributeSticker({
+          alt: emoji,
+          stickerset: new GramJs.InputStickerSetEmpty(),
+        }),
+      ],
+    }),
+  }));
+
+  if (
+    !media
+    || !(media instanceof GramJs.MessageMediaDocument)
+    || !(media.document instanceof GramJs.Document)
+  ) {
+    return undefined;
+  }
+
+  return new GramJs.InputDocument({
+    id: media.document.id,
+    accessHash: media.document.accessHash,
+    fileReference: media.document.fileReference,
+  });
+}
+*/
 
 function processGifResult(gifs: GramJs.TypeDocument[]) {
   return gifs
