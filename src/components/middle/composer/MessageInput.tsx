@@ -737,6 +737,10 @@ const MessageInput = ({
         return;
       }
       const next = readTouchFormatRange(editor);
+      // An IME marks the text being composed as selected, and writing to the editor ends its composition
+      if (next && editor.view.composing) {
+        return;
+      }
       if (currentFrom === next?.from && currentTo === next?.to) {
         return;
       }
@@ -834,11 +838,13 @@ const MessageInput = ({
     editor.on('selectionUpdate', updateSelection);
     editor.on('transaction', handleTransaction);
     document.addEventListener('selectionchange', updateSelection);
+    dom.addEventListener('compositionend', updateSelection);
     dom.addEventListener('contextmenu', handleContextMenu);
     return () => {
       editor.off('selectionUpdate', updateSelection);
       editor.off('transaction', handleTransaction);
       document.removeEventListener('selectionchange', updateSelection);
+      dom.removeEventListener('compositionend', updateSelection);
       dom.removeEventListener('contextmenu', handleContextMenu);
     };
   }, [editor, isRichEditorReady]);
