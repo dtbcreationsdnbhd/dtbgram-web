@@ -111,6 +111,8 @@ const StickerSetCover: FC<OwnProps> = ({
             canPlay={shouldPlay}
             style={colorFilter}
             isPriority={forcePlayback}
+            playsInline
+            muted
             loop
             disablePictureInPicture
           />
